@@ -28,7 +28,11 @@ cp "${maven_artifact}" "${artifact_path}"
 rm -f "${repository_path}"
 (
   cd "${repository_dir}"
-  zip -qry "${repository_path}" .
+  ruby -I "${script_dir}" -rverify-maven-reuse -e '
+    version = ARGV.fetch(0)
+    files = MavenReuse.inventory(version, signed: !ENV["LEVIXEL_SIGNING_KEY"].to_s.empty?)
+    files.each { |name| puts "io/gitee/sandrox/levixel/#{version}/#{name}" }
+  ' "${version}" | zip -q -X -MM "${repository_path}" -@
 )
 
 checksum="$(shasum -a 256 "${artifact_path}" | awk '{print $1}')"

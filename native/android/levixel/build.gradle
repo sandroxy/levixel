@@ -71,7 +71,10 @@ def releaseJavadocs = tasks.register("releaseJavadocs", Javadoc) {
     failOnError = true
     options.encoding = "UTF-8"
     options.charSet = "UTF-8"
-    options.addStringOption("Xdoclint:none", "-quiet")
+    options.jFlags("-Duser.language=en", "-Duser.country=US")
+    options.noTimestamp = true
+    options.addBooleanOption("Xdoclint:all,-missing", true)
+    options.addBooleanOption("Werror", true)
 
     doFirst {
         def releaseJavaCompile = tasks.named("compileReleaseJavaWithJavac", JavaCompile).get()
@@ -86,7 +89,17 @@ def releaseJavadocs = tasks.register("releaseJavadocs", Javadoc) {
 def releaseJavadocsJar = tasks.register("releaseJavadocsJar", Jar) {
     dependsOn(releaseJavadocs, "prepareLegalResources")
     archiveClassifier = "javadoc"
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    inputs.file(project.buildFile).withPathSensitivity(PathSensitivity.NONE)
+    filteringCharset = "UTF-8"
     from(releaseJavadocs.map { it.destinationDir })
+    // Some JDK 17 distributions import a font stylesheet they do not ship.
+    filesMatching("stylesheet.css") { entry ->
+        if (!new File(entry.file.parentFile, "resources/fonts/dejavu.css").isFile()) {
+            entry.filter { line -> line.trim() == "@import url('resources/fonts/dejavu.css');" ? null : line }
+        }
+    }
     from(generatedLegalResources)
 }
 
@@ -111,12 +124,25 @@ dependencies {
 }
 
 afterEvaluate {
+    // Publish a documentation variant so Gradle metadata also names and hashes
+    // the same JAR that Maven clients request with the javadoc classifier.
+    def documentation = configurations.create("releaseJavadocElements") {
+        canBeResolved = false
+        canBeConsumed = true
+        attributes {
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.DOCUMENTATION))
+            attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType, DocsType.JAVADOC))
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling, Bundling.EXTERNAL))
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+        }
+        outgoing.artifact(releaseJavadocsJar)
+    }
+    components.release.addVariantsFromConfiguration(documentation) {}
     publishing {
         publications {
             release(MavenPublication) {
                 from components.release
                 artifactId = "levixel"
-                artifact(releaseJavadocsJar)
 
                 pom {
                     name = "Levixel"

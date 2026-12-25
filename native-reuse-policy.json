@@ -10,7 +10,8 @@
         "native/android",
         "plugin.yaml",
         "scripts/package-native-android.sh",
-        "scripts/prepare-maven-central-bundle.sh"
+        "scripts/prepare-maven-central-bundle.sh",
+        "scripts/verify-maven-reuse.rb"
       ],
       "roles": [
         "native-android-aar",

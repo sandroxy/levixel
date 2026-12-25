@@ -274,6 +274,16 @@ It signs `1.1.0` and later releases. The immutable `1.0.0` artifacts remain sign
 
 Native preparation already creates the signed Central Portal bundle before the
 candidate is recorded. Do not rerun bundling after acceptance or tagging.
+New fixed-version repositories contain only the AAR, POM, Gradle metadata,
+sources and Javadoc, each with MD5, SHA-1 and SHA-256 checksums. A signed
+build adds five detached signatures, for 25 files in total. Gradle publishes
+both documentation variants. Keep the original files and signatures when
+checking historical archives.
+
+The bundling command reports file count, uncompressed size and ZIP size.
+Compare them with the organization's remaining monthly file, size and release
+allowances in Usage Center before uploading.
+
 Upload `dist/native-android/levixel-<version>-maven-central.zip` in user-managed
 mode, set Deployment Name to `levixel-<version>`, and publish after portal
 validation. The display name does not change the Maven coordinate. Use the

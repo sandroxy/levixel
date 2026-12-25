@@ -8,9 +8,10 @@ class MavenReuseTest < Minitest::Test
   def setup
     @temporary = Dir.mktmpdir("maven-reuse-test-")
     @aar = File.join(@temporary, "artifact.aar")
-    @prefix = "io/gitee/sandrox/levixel/1.0.0/"
+    @version = "1.4.1"
+    @prefix = "io/gitee/sandrox/levixel/#{@version}/"
     @files = {}
-    @payloads = [".aar", ".pom", ".module", "-sources.jar", "-javadoc.jar"].map { |suffix| "levixel-1.0.0#{suffix}" }
+    @payloads = [".aar", ".pom", ".module", "-sources.jar", "-javadoc.jar"].map { |suffix| "levixel-#{@version}#{suffix}" }
     @payloads.each do |file|
       [file, file + ".asc"].each do |name|
         content = name + " fixture content\n"
@@ -25,7 +26,7 @@ class MavenReuseTest < Minitest::Test
     @signature_failure = false
     @extra_entries = []
     @verified_signatures = []
-    File.binwrite(@aar, @files.fetch(@prefix + "levixel-1.0.0.aar"))
+    File.binwrite(@aar, @files.fetch(@prefix + "levixel-#{@version}.aar"))
   end
 
   def teardown
@@ -50,7 +51,7 @@ class MavenReuseTest < Minitest::Test
       end
     end
     MavenReuse.stub(:command, inspection) do
-      MavenReuse.verify!(repository: "repository", bundle: "bundle", aar: @aar, version: "1.0.0")
+      MavenReuse.verify!(repository: "repository", bundle: "bundle", aar: @aar, version: @version)
     end
   end
 
@@ -59,8 +60,34 @@ class MavenReuseTest < Minitest::Test
     assert_equal @payloads, @verified_signatures
   end
 
+  def test_compact_inventory_validates_signatures_without_signature_checksums
+    @version = "1.5.1"
+    @prefix = @prefix.sub("1.4.1", @version)
+    @archives.each_value do |entries|
+      entries.delete_if { |file, _| file.end_with?(".sha512") || file.include?(".asc.") }
+      entries.transform_keys! { |file| file.gsub("1.4.1", @version) }
+      assert_equal 25, entries.size
+    end
+    assert_equal @archives["bundle"].keys.sort, MavenReuse.inventory(@version, signed: true).map { |file| @prefix + file }
+    verify
+    assert_equal 5, @verified_signatures.size
+    @archives["bundle"][@prefix + "levixel-#{@version}.aar.asc.md5"] = "unexpected"
+    assert_raises(MavenReuse::Error) { verify }
+  end
+
   def test_wrong_signer_is_rejected
     @signer = "A" * 40
+    assert_raises(MavenReuse::Error) { verify }
+  end
+
+  def test_retired_key_is_limited_to_the_first_release
+    @signer = "B7D159C354B9EF7318D3544200BE5C219A0DD690"
+    assert_raises(MavenReuse::Error) { verify }
+    @version = "1.0.0"
+    @prefix = @prefix.sub("1.4.1", @version)
+    @archives.each_value { |entries| entries.transform_keys! { |file| file.gsub("1.4.1", @version) } }
+    verify
+    @signer = MavenReuse::SIGNER
     assert_raises(MavenReuse::Error) { verify }
   end
 
@@ -70,17 +97,17 @@ class MavenReuseTest < Minitest::Test
   end
 
   def test_missing_signature_or_checksum_is_rejected
-    @archives.fetch("repository").delete(@prefix + "levixel-1.0.0.aar.asc")
+    @archives.fetch("repository").delete(@prefix + "levixel-#{@version}.aar.asc")
     assert_raises(MavenReuse::Error) { verify }
   end
 
   def test_wrong_internal_checksum_is_rejected
-    @archives.fetch("bundle")[@prefix + "levixel-1.0.0.aar.sha256"] = "a" * 64
+    @archives.fetch("bundle")[@prefix + "levixel-#{@version}.aar.sha256"] = "a" * 64
     assert_raises(MavenReuse::Error) { verify }
   end
 
   def test_repository_and_bundle_must_agree
-    @archives.fetch("bundle")[@prefix + "levixel-1.0.0.aar"] = "different payload"
+    @archives.fetch("bundle")[@prefix + "levixel-#{@version}.aar"] = "different payload"
     assert_raises(MavenReuse::Error) { verify }
   end
 
