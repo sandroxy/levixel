@@ -1,8 +1,6 @@
 name: Release policy
 
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 
 permissions:

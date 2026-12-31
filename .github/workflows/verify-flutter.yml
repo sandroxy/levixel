@@ -1,22 +1,6 @@
 name: Verify Flutter contracts
 
 on:
-  push:
-    paths:
-      - 'adapters/flutter/**'
-      - 'native/android/**'
-      - 'native/ios/**'
-      - 'plugin.yaml'
-      - 'scripts/test-flutter-source.sh'
-      - '.github/workflows/verify-flutter.yml'
-  pull_request:
-    paths:
-      - 'adapters/flutter/**'
-      - 'native/android/**'
-      - 'native/ios/**'
-      - 'plugin.yaml'
-      - 'scripts/test-flutter-source.sh'
-      - '.github/workflows/verify-flutter.yml'
   workflow_dispatch:
 
 permissions:

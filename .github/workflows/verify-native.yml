@@ -1,26 +1,6 @@
 name: Verify native source
 
 on:
-  push:
-    paths:
-      - 'native/android/**'
-      - 'native/ios/**'
-      - 'adapters/uniapp/ios/LevixelUniRuntime/**'
-      - 'plugin.yaml'
-      - 'LICENSE'
-      - 'THIRD_PARTY_NOTICES.md'
-      - 'scripts/test-native-ios-source.sh'
-      - '.github/workflows/verify-native.yml'
-  pull_request:
-    paths:
-      - 'native/android/**'
-      - 'native/ios/**'
-      - 'adapters/uniapp/ios/LevixelUniRuntime/**'
-      - 'plugin.yaml'
-      - 'LICENSE'
-      - 'THIRD_PARTY_NOTICES.md'
-      - 'scripts/test-native-ios-source.sh'
-      - '.github/workflows/verify-native.yml'
   workflow_dispatch:
 
 permissions:

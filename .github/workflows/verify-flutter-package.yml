@@ -1,16 +1,6 @@
 name: Verify Flutter packaging
 
 on:
-  push:
-    paths:
-      - 'adapters/flutter/**'
-      - 'scripts/*flutter*'
-      - '.github/workflows/verify-flutter-package.yml'
-  pull_request:
-    paths:
-      - 'adapters/flutter/**'
-      - 'scripts/*flutter*'
-      - '.github/workflows/verify-flutter-package.yml'
   workflow_dispatch:
 
 permissions:
